@@ -1,0 +1,29 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Build TiemBong v1.0.4 iOS 26 IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode Project
+        script: xcodegen generate
+      - name: Build Unsigned Release App (iOS)
+        script: |
+          xcodebuild \
+            -project TiemBong.xcodeproj \
+            -scheme TiemBong \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/TiemBong.app Payload/
+          zip -r -y TiemBong-v1.0.4-iOS26.ipa Payload
+    artifacts:
+      - TiemBong-v1.0.4-iOS26.ipa
