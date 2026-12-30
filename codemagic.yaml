@@ -1,6 +1,6 @@
 workflows:
   ios-unsigned-ipa:
-    name: Build TiemBong v1.0.4 iOS 26 IPA
+    name: Build TiemBong v1.0.4 iOS 26 IPA & Simulator
     instance_type: mac_mini_m2
     max_build_duration: 20
     scripts:
@@ -8,7 +8,7 @@ workflows:
         script: brew install xcodegen
       - name: Generate Xcode Project
         script: xcodegen generate
-      - name: Build Unsigned Release App (iOS)
+      - name: Build Unsigned Release App (Real iPhone)
         script: |
           xcodebuild \
             -project TiemBong.xcodeproj \
@@ -20,10 +20,28 @@ workflows:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             build
-      - name: Package IPA
+      - name: Package IPA (Real iPhone)
         script: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/TiemBong.app Payload/
           zip -r -y TiemBong-v1.0.4-iOS26.ipa Payload
+      - name: Build iOS Simulator App (for Appetize.io)
+        script: |
+          xcodebuild \
+            -project TiemBong.xcodeproj \
+            -scheme TiemBong \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build-sim \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package Simulator ZIP (for Appetize.io)
+        script: |
+          (cd build-sim/Build/Products/Release-iphonesimulator && zip -r -y "$CM_BUILD_DIR/TiemBong-v1.0.4-Simulator.zip" TiemBong.app)
     artifacts:
       - TiemBong-v1.0.4-iOS26.ipa
+      - TiemBong-v1.0.4-Simulator.zip
